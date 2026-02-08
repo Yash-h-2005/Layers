@@ -13,10 +13,10 @@ engine = create_engine(
 # Session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Base class for models
+# Base class for models - DO NOT import this, define it here once.
 Base = declarative_base()
 
-# --- ADDED: Dependency for API Routers ---
+# --- Dependency for API Routers ---
 def get_db():
     """
     Creates a new SQLAlchemy session for a single request 

@@ -17,14 +17,16 @@ from .routers import placements
 from . import models, schemas
 from .database import SessionLocal, engine
 # At the top of main.py, with your other imports
+from .routers import advisors
 from .routers import placements  # This imports your new placement file
 from .database import SessionLocal, engine, get_db # Ensure get_db is here now
+from fastapi.staticfiles import StaticFiles
 
 # --- 1. SETUP STORAGE ---
 UPLOAD_DIR = "uploaded_files"
 if not os.path.exists(UPLOAD_DIR):
     os.makedirs(UPLOAD_DIR)
-
+    os.makedirs("uploads/advisor_docs", exist_ok=True)
 # Setup logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -67,13 +69,17 @@ ensure_profile_columns()
 app = FastAPI()
 
 app.include_router(placements.router)
+
+app.include_router(advisors.router)
+
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
 # --- 3. MOUNT STATIC FILES ---
 app.mount("/static", StaticFiles(directory=UPLOAD_DIR), name="static")
 
-# CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"], # Or your specific localhost:3000
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

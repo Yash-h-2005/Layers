@@ -1,15 +1,18 @@
 import json
 from sqlalchemy.orm import Session
-from backend.database import SessionLocal, engine
+from backend.database import SessionLocal, engine, Base
 from backend import models
 from datetime import datetime
 
-# Ensure tables exist with the newest schema
-models.Base.metadata.create_all(bind=engine)
+# IMPORTANT: This ensures all models are registered to the Base before creation
+# We use Base.metadata to avoid the "NoReferencedTable" error
+print("Wiping old schema and applying new standardized schema... - seed.py:9")
+Base.metadata.drop_all(bind=engine)
+Base.metadata.create_all(bind=engine)
 
 db = SessionLocal()
 
-print("STARTING SEEDING PROCESS - seed.py:12")
+print("STARTING SEEDING PROCESS - seed.py:15")
 
 # --- 1. ADMIN SEEDING ---
 admin = db.query(models.User).filter(models.User.id == "admin").first()
@@ -18,7 +21,7 @@ if not admin:
     admin_user = models.User(id="admin", role="Admin", password="admin123")
     db.add(admin_user)
     
-    # Create Profile (Required for Admin Dashboard access in some checks)
+    # Create Profile (Admin profile stored in faculties table as per updated models)
     admin_profile = models.Faculty(
         staff_no="admin", 
         name="System Admin", 
@@ -28,7 +31,7 @@ if not admin:
     db.add(admin_profile)
     
     db.commit()
-    print("✅ Admin created - seed.py:31")
+    print("✅ Admin created - seed.py:34")
 
 # --- 2. FACULTY SEEDING ---
 faculty_data = [
@@ -74,7 +77,7 @@ for f in faculty_data:
         password = parse_date_to_password(f["doj"])
         role = "HOD" if "HOD" in f["designation"] else "Faculty"
         
-        # 1. Create User (Login) - Password goes here
+        # 1. Create User (Login)
         db.add(models.User(id=f["id"], role=role, password=password))
         
         # 2. Create Faculty Profile
@@ -86,7 +89,7 @@ for f in faculty_data:
         ))
 
 db.commit()
-print("✅ Faculty seeded - seed.py:89")
+print("✅ Faculty seeded - seed.py:92")
 
 # --- 3. CURRICULUM (COURSES) ---
 curriculum_data = [
@@ -96,7 +99,6 @@ curriculum_data = [
 ]
 
 for c in curriculum_data:
-    # Check if course exists for Section A (Default seed section)
     if not db.query(models.Course).filter(models.Course.code == c["code"], models.Course.section == "A").first():
         db.add(models.Course(
             code=c["code"], 
@@ -107,7 +109,7 @@ for c in curriculum_data:
         ))
 
 db.commit()
-print("✅ Curriculum seeded - seed.py:110")
+print("✅ Curriculum seeded - seed.py:112")
 
 # --- 4. STUDENT SEEDING ---
 students_to_seed = [
@@ -143,7 +145,7 @@ for s in students_to_seed:
             attendance_percentage=s["att"]
         ))
     
-    # 3. Create Academic Data (Link Student to Course Objects)
+    # 3. Create Academic Data
     for course in sem5_courses:
         existing_enrollment = db.query(models.AcademicData).filter(
             models.AcademicData.student_roll_no == s["id"],
@@ -161,12 +163,12 @@ for s in students_to_seed:
                 cia1_marks=0.0,
                 cia1_retest=0.0,
                 cia2_marks=0.0,
-                cia2_retest=0.0, # Added as per newest model
+                cia2_retest=0.0,
                 subject_attendance=float(s["att"]), 
-                ia1_marks=0.0,   # Changed from innovative_assignment_marks
-                ia2_marks=0.0    # Added as per newest model
+                ia1_marks=0.0,   
+                ia2_marks=0.0    
             ))
 
 db.commit()
-print("✅ Students & Academic Data seeded successfully! - seed.py:171")
+print("✅ Students & Academic Data seeded successfully! - seed.py:173")
 db.close()
